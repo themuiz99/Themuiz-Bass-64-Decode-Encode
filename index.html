@@ -746,6 +746,111 @@
                 confirmSaveTxtFile();
             }
         });
+
+        // --- Web Share Target / Shared Text & Document Input Handler ---
+        function appendSharedTextToTargetTextarea(text) {
+            if (!text) return;
+            const targetTextarea = currentTab === 'decode'
+                ? document.getElementById('decodeTextInput')
+                : document.getElementById('encodeTextInput');
+
+            if (currentTab !== 'decode' && encodeSourceMode !== 'text') {
+                switchEncodeSource('text');
+            }
+
+            const existing = targetTextarea.value;
+            targetTextarea.value = existing ? `${existing}\n${text}` : text;
+
+            if (currentTab === 'decode') {
+                handleRealtimeDecode();
+            } else {
+                handleRealtimeTextEncode();
+            }
+        }
+
+        function handleIncomingSharedFiles(files) {
+            if (!files || files.length === 0) return;
+
+            Array.from(files).forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const content = typeof e.target.result === 'string' ? e.target.result : '';
+                    appendSharedTextToTargetTextarea(content);
+                    showToast(`วางเนื้อหาจากไฟล์ ${file.name} ลงในช่องกรอกข้อความแล้ว`);
+                };
+                reader.readAsText(file);
+            });
+        }
+
+        function consumeWebShareTargetPayload() {
+            const params = new URLSearchParams(window.location.search);
+            const sharedTitle = params.get('title') || '';
+            const sharedText = params.get('text') || '';
+            const sharedUrl = params.get('url') || '';
+            const combined = [sharedTitle, sharedText, sharedUrl].filter(Boolean).join('\n');
+
+            if (combined) {
+                appendSharedTextToTargetTextarea(combined);
+                showToast('รับข้อความที่แชร์เข้ามาวางในช่องกรอกข้อความแล้ว');
+            }
+
+            if ('launchQueue' in window && typeof window.launchQueue.setConsumer === 'function') {
+                window.launchQueue.setConsumer(async (launchParams) => {
+                    if (launchParams && Array.isArray(launchParams.files) && launchParams.files.length > 0) {
+                        for (const fileHandle of launchParams.files) {
+                            const file = await fileHandle.getFile();
+                            const text = await file.text();
+                            appendSharedTextToTargetTextarea(text);
+                            showToast(`วางเนื้อหาจากไฟล์ ${file.name} ลงในช่องกรอกข้อความแล้ว`);
+                        }
+                    }
+                });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            consumeWebShareTargetPayload();
+
+            window.addEventListener('paste', function(e) {
+                const clipboardData = e.clipboardData || window.clipboardData;
+                if (!clipboardData) return;
+
+                if (clipboardData.files && clipboardData.files.length > 0) {
+                    e.preventDefault();
+                    handleIncomingSharedFiles(clipboardData.files);
+                    return;
+                }
+
+                const pastedText = clipboardData.getData('text');
+                const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                if (pastedText && activeTag !== 'TEXTAREA' && activeTag !== 'INPUT') {
+                    e.preventDefault();
+                    appendSharedTextToTargetTextarea(pastedText);
+                    showToast('วางข้อความที่แชร์เข้ามาเรียบร้อยแล้ว');
+                }
+            });
+
+            window.addEventListener('dragover', function(e) {
+                e.preventDefault();
+            });
+
+            window.addEventListener('drop', function(e) {
+                e.preventDefault();
+                const dt = e.dataTransfer;
+                if (!dt) return;
+
+                if (dt.files && dt.files.length > 0) {
+                    handleIncomingSharedFiles(dt.files);
+                    return;
+                }
+
+                const droppedText = dt.getData('text');
+                if (droppedText) {
+                    appendSharedTextToTargetTextarea(droppedText);
+                    showToast('วางข้อความที่แชร์เข้ามาเรียบร้อยแล้ว');
+                }
+            });
+        });
     </script>
 </body>
 </html>
