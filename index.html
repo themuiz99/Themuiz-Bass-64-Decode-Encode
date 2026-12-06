@@ -494,17 +494,7 @@
             uploadedFileName = file.name || 'shared_file';
             const reader = new FileReader();
             reader.onload = function(e) {
-                uploadedFileBase64 = e.target.result;
-                document.getElementById('fileUploadPrompt').classList.add('hidden');
-                document.getElementById('fileSelectedDetails').classList.remove('hidden');
-                document.getElementById('fileNameDisplay').innerText = uploadedFileName;
-                document.getElementById('fileSizeDisplay').innerText = (file.size / 1024).toFixed(2) + " KB · " + (file.type || 'application/octet-stream');
-                const fileIcon = document.getElementById('fileIcon');
-                if ((file.type || '').startsWith('image/')) fileIcon.className = "fa-solid fa-file-image text-3xl text-emerald-400 mb-2";
-                else if ((file.type || '').startsWith('audio/')) fileIcon.className = "fa-solid fa-file-audio text-3xl text-blue-400 mb-2";
-                else fileIcon.className = "fa-solid fa-file text-3xl text-slate-400 mb-2";
-                updateEncoderOutputDisplay(uploadedFileBase64);
-                showToast(`รับไฟล์ ${uploadedFileName} และแปลงเป็น Base64 แล้ว`);
+                displaySharedDataUrl(e.target.result, uploadedFileName, file.size, file.type || 'application/octet-stream');
             };
             reader.onerror = () => showToast('อ่านไฟล์ไม่สำเร็จ', 'error');
             reader.readAsDataURL(file);
@@ -772,6 +762,52 @@
             if (!files || files.length === 0) return;
             if (files.length > 1) showToast('รับไฟล์แรกจากรายการที่แชร์เข้ามา (รองรับครั้งละ 1 ไฟล์)', 'error');
             encodeSharedFile(files[0]);
+        }
+
+        // Entry point called by the native Android shell for ACTION_SEND content.
+        window.receiveNativeShare = function(payload) {
+            if (typeof payload === 'string') {
+                try { payload = JSON.parse(payload); } catch (e) { showToast('อ่านข้อมูลที่แชร์มาไม่สำเร็จ', 'error'); return; }
+            }
+            if (!payload) return;
+            if (payload.error) showToast(payload.error, 'error');
+            if (payload.text) {
+                switchMainTab('encode');
+                switchEncodeSource('text');
+                appendSharedTextToTargetTextarea(payload.text);
+            }
+            const files = payload.files || [];
+            if (files.length) {
+                const sharedFile = files[0];
+                if (sharedFile.dataUrl) {
+                    displaySharedDataUrl(sharedFile.dataUrl, sharedFile.name, sharedFile.size, sharedFile.mime);
+                } else if (sharedFile.path) {
+                    fetch(sharedFile.path, { cache: 'no-store' })
+                        .then((response) => { if (!response.ok) throw new Error('อ่านไฟล์แชร์ไม่สำเร็จ'); return response.blob(); })
+                        .then((blob) => encodeSharedFile(new File([blob], sharedFile.name || 'shared_file', { type: sharedFile.mime || blob.type || 'application/octet-stream' })))
+                        .catch(() => showToast('อ่านไฟล์ที่แชร์มาไม่สำเร็จ', 'error'));
+                }
+            }
+        };
+
+        function displaySharedDataUrl(dataUrl, fileName, fileSize, mimeType) {
+            if (!dataUrl) return;
+            switchMainTab('encode');
+            switchEncodeSource('file');
+            uploadedFileName = fileName || 'shared_file';
+            uploadedFileBase64 = dataUrl;
+            document.getElementById('fileUploadPrompt').classList.add('hidden');
+            document.getElementById('fileSelectedDetails').classList.remove('hidden');
+            document.getElementById('fileNameDisplay').innerText = uploadedFileName;
+            const bytes = Number(fileSize) || 0;
+            const sizeText = bytes ? `${(bytes / 1024).toFixed(2)} KB` : '';
+            document.getElementById('fileSizeDisplay').innerText = [sizeText, mimeType || 'application/octet-stream'].filter(Boolean).join(' · ');
+            const icon = document.getElementById('fileIcon');
+            if ((mimeType || '').startsWith('image/')) icon.className = 'fa-solid fa-file-image text-3xl text-emerald-400 mb-2';
+            else if ((mimeType || '').startsWith('audio/')) icon.className = 'fa-solid fa-file-audio text-3xl text-blue-400 mb-2';
+            else icon.className = 'fa-solid fa-file text-3xl text-slate-400 mb-2';
+            updateEncoderOutputDisplay(dataUrl);
+            showToast(`รับไฟล์ ${uploadedFileName} และแปลงเป็น Base64 แล้ว`);
         }
 
         function openShareDatabase() {

@@ -1,14 +1,13 @@
-# TheMuiz Base64 on Android
+# TheMuiz Base64 for Android
 
-The project is a Progressive Web App (PWA) published at:
+The native Android project is in `android-app/`. It packages the existing Base64 interface into an Android WebView app and registers Android `ACTION_SEND` / `ACTION_SEND_MULTIPLE` intent filters for any MIME type.
 
-https://themuiz99.github.io/Themuiz-Bass-64-Decode-Encode/
+## Install the APK
 
-## Install
+The installable debug APK is built by the **Build Android APK** GitHub Actions workflow. Open the repository's Actions tab, choose the latest successful run, and download the `themuiz-base64-android-apk` artifact. Extract `app-debug.apk`, then open it on Android and allow installation from that source if prompted.
 
-1. Open the URL in Chrome on Android while online.
-2. Use Chrome's menu and choose **Install app** (or **Add to Home screen**).
-3. Launch **Base64** from the home screen. It opens directly to the encoder, with no custom intro animation.
-4. In another Android app, choose **Share** and select **Base64**. Shared text is placed in the text encoder; a shared file of any MIME type is converted to a `data:<mime>;base64,...` string.
+## Share into the app
 
-The Android share target is provided by the installed PWA and requires the HTTPS GitHub Pages origin. Processing is in the browser; shared file contents are not uploaded to a server. The current screen handles one shared file at a time. The browser/Android operating system may display its normal system launch UI.
+After installation, choose Share in another Android app and select **TheMuiz Base64**. Shared text is placed in the text encoder; shared files (images, audio, documents and other file types) are encoded as a MIME-aware Base64 data URL. The app handles one file at a time and currently caps a shared file at 64 MB. File processing is local; it is not uploaded.
+
+The browser-hosted PWA remains available at https://themuiz99.github.io/Themuiz-Bass-64-Decode-Encode/, but it is not required for installing or using the APK.

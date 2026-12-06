@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0f19">
+    <meta name="description" content="เข้ารหัสและถอดรหัส Base64 พร้อมรับข้อความและไฟล์ที่แชร์จาก Android">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <title>TheMuiz Base64</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Courier New', 'monospace']
+                    },
+                    colors: {
+                        cyber: {
+                            900: '#0b0f19',
+                            800: '#111827',
+                            700: '#1f2937',
+                            accent: '#3b82f6',
+                            emerald: '#10b981',
+                            amber: '#f59e0b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Modern subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #374151;
+        }
+    </style>
+</head>
+<body class="bg-cyber-900 text-slate-200 font-sans h-[100dvh] flex flex-col justify-between overflow-hidden antialiased select-none">
+
+    <!-- HEADER: Standard static low-profile header (non-sticky, low priority) -->
+    <header class="bg-cyber-800/80 border-b border-slate-800/80 px-4 py-2.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400">
+                <i class="fa-solid font-bold fa-shield-halved text-base"></i>
+            </div>
+            <div>
+                <h1 class="text-xs font-bold tracking-widest text-slate-200 uppercase flex items-center gap-2">
+                    THEMUIZ BASE64
+                    <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[9px] px-1.5 py-0.5 rounded font-mono font-medium">OFFICIAL v2.4</span>
+                </h1>
+                <p class="text-[10px] text-slate-400 tracking-wide">สถาบันศูนย์ข้อมูลถอดรหัสความปลอดภัยสากล</p>
+            </div>
+        </div>
+        <div class="hidden sm:flex items-center space-x-2 text-[11px] text-slate-400 font-mono">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>SECURE SYSTEM READY</span>
+        </div>
+    </header>
+
+    <!-- MAIN APP CONTENT (Fit 100dvh layout) -->
+    <main class="flex-1 flex flex-col min-h-0 p-3 md:p-5 max-w-6xl w-full mx-auto gap-3">
+        
+        <!-- MAIN MODE NAVIGATION TABS -->
+        <div class="flex bg-cyber-800 p-1 rounded-xl border border-slate-800 shrink-0 shadow-lg">
+            <button id="tabEncodeBtn" onclick="switchMainTab('encode')" 
+                class="flex-1 py-2.5 px-4 rounded-lg font-semibold text-xs md:text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-blue-600 text-white shadow-md">
+                <i class="fa-solid fa-lock text-sm"></i>
+                <span>เข้ารหัส (Encode Base64)</span>
+            </button>
+            <button id="tabDecodeBtn" onclick="switchMainTab('decode')" 
+                class="flex-1 py-2.5 px-4 rounded-lg font-semibold text-xs md:text-sm text-slate-400 hover:text-slate-200 transition-all duration-200 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-lock-open text-sm"></i>
+                <span>ถอดรหัส (Decode Base64)</span>
+            </button>
+        </div>
+
+        <!-- ==================== TAB 1: ENCODER SECTION ==================== -->
+        <section id="encoderSection" class="flex-1 flex flex-col min-h-0 gap-3">
+            
+            <!-- Encoder Sub Options Header -->
+            <div class="flex items-center justify-between bg-cyber-800/50 p-2 rounded-lg border border-slate-800/80 shrink-0">
+                <div class="flex items-center space-x-1.5">
+                    <button onclick="switchEncodeSource('text')" id="encSrcTextBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-slate-700 text-white flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-align-left text-blue-400"></i> ข้อความ / บทความ
+                    </button>
+                    <button onclick="switchEncodeSource('file')" id="encSrcFileBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:bg-slate-800 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-audio text-emerald-400"></i> ไฟล์เสียง / ไฟล์ภาพ
+                    </button>
+                </div>
+                <span class="text-[11px] text-slate-500 font-mono hidden md:inline">RFC 4648 COMPLIANT</span>
+            </div>
+
+            <!-- Input & Output Grid Layout (Fit screen) -->
+            <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3 min-h-0">
+                
+                <!-- INPUT CARD -->
+                <div class="bg-cyber-800/90 border border-slate-800 rounded-xl p-3 flex flex-col min-h-0 shadow-lg">
+                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/50 shrink-0">
+                        <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                            <i class="fa-solid fa-right-to-bracket text-blue-400"></i>
+                            <span id="encInputTitle">ข้อมูลต้นฉบับ (Original Data)</span>
+                        </span>
+                        <button onclick="clearEncoderInput()" class="text-[11px] text-slate-400 hover:text-rose-400 transition flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-left"></i> ล้างข้อมูล
+                        </button>
+                    </div>
+
+                    <!-- Input Mode A: Text Box -->
+                    <div id="encTextInputContainer" class="flex-1 flex flex-col min-h-0">
+                        <textarea id="encodeTextInput" 
+                            oninput="handleRealtimeTextEncode()"
+                            placeholder="กรอกข้อความ หรือวางบทความยาวๆ ที่นี่..." 
+                            class="w-full flex-1 p-3 bg-cyber-900/90 border border-slate-700/60 rounded-lg text-xs md:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 resize-none font-sans leading-relaxed"></textarea>
+                    </div>
+
+                    <!-- Input Mode B: File Input Box -->
+                    <div id="encFileInputContainer" class="hidden flex-1 flex flex-col justify-center items-center p-4 bg-cyber-900/60 border-2 border-dashed border-slate-700 rounded-lg hover:border-emerald-500/50 transition cursor-pointer relative" onclick="document.getElementById('fileInput').click()">
+                        <input type="file" id="fileInput" accept="*/*" class="hidden" onchange="handleFileSelect(event)">
+                        <div id="fileUploadPrompt" class="text-center">
+                            <div class="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center mb-2">
+                                <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-200">เลือกไฟล์ทุกชนิด หรือแชร์ไฟล์เข้ามาจากแอปอื่น</p>
+                            <p class="text-[11px] text-slate-400 mt-1">รูปภาพ เสียง วิดีโอ PDF เอกสาร และไฟล์ทั่วไป</p>
+                        </div>
+                        <div id="fileSelectedDetails" class="hidden text-center w-full">
+                            <i id="fileIcon" class="fa-solid fa-file text-3xl text-emerald-400 mb-2"></i>
+                            <p id="fileNameDisplay" class="text-xs font-bold text-slate-200 truncate px-4"></p>
+                            <p id="fileSizeDisplay" class="text-[10px] text-slate-400 font-mono mt-0.5"></p>
+                            <button onclick="event.stopPropagation(); clearFileInput();" class="mt-3 px-3 py-1 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded text-[11px] hover:bg-rose-500/30 transition">เปลี่ยนไฟล์</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OUTPUT CARD -->
+                <div class="bg-cyber-800/90 border border-slate-800 rounded-xl p-3 flex flex-col min-h-0 shadow-lg">
+                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/50 shrink-0">
+                        <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                            <i class="fa-solid fa-code text-emerald-400"></i>
+                            <span>ผลลัพธ์รหัส Base64</span>
+                        </span>
+                        <span id="encodeCharCount" class="text-[10px] text-slate-400 font-mono">0 ตัวอักษร</span>
+                    </div>
+
+                    <!-- Base64 Result Output Area -->
+                    <textarea id="encodeResultOutput" readonly 
+                        placeholder="รหัส Base64 สากลจะแสดงผลที่นี่..." 
+                        class="w-full flex-1 p-3 bg-cyber-900/90 border border-slate-700/60 rounded-lg text-xs font-mono text-emerald-400 placeholder-slate-600 focus:outline-none resize-none leading-relaxed"></textarea>
+
+                    <!-- Result Action Buttons -->
+                    <div class="grid grid-cols-2 gap-2 mt-3 shrink-0">
+                        <button id="encCopyBtn" onclick="copyToClipboard('encodeResultOutput')" class="py-2.5 bg-slate-700 hover:bg-slate-600 active:scale-[0.99] text-slate-200 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-copy"></i>
+                            <span>คัดลอกข้อความ</span>
+                        </button>
+                        <button id="encSaveBtn" onclick="openSaveModal('encode')" class="py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs font-semibold rounded-lg transition shadow-md flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-file-arrow-down"></i>
+                            <span>บันทึกเป็นไฟล์ .txt</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: DECODER SECTION ==================== -->
+        <section id="decoderSection" class="hidden flex-1 flex flex-col min-h-0 gap-3">
+            
+            <!-- Decoder Input Options -->
+            <div class="flex items-center justify-between bg-cyber-800/50 p-2 rounded-lg border border-slate-800/80 shrink-0">
+                <div class="flex items-center space-x-1.5">
+                    <span class="text-xs text-slate-400 px-2 font-medium">แหล่งข้อมูล:</span>
+                    <label class="px-3 py-1.5 rounded-md text-xs font-medium bg-slate-700 text-white cursor-pointer hover:bg-slate-600 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-import text-blue-400"></i> อัปโหลดไฟล์ .txt
+                        <input type="file" id="txtFileInput" accept=".txt" class="hidden" onchange="handleTxtUpload(event)">
+                    </label>
+                </div>
+                <span class="text-[11px] text-slate-400 font-mono hidden sm:inline">REALTIME AUTO-DECODE</span>
+            </div>
+
+            <!-- Input & Output Grid Layout -->
+            <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3 min-h-0">
+                
+                <!-- INPUT CARD -->
+                <div class="bg-cyber-800/90 border border-slate-800 rounded-xl p-3 flex flex-col min-h-0 shadow-lg">
+                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/50 shrink-0">
+                        <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                            <i class="fa-solid fa-terminal text-amber-400"></i>
+                            <span>รหัส Base64 สำหรับถอดรหัส</span>
+                        </span>
+                        <button onclick="clearDecoderInput()" class="text-[11px] text-slate-400 hover:text-rose-400 transition flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-left"></i> ล้างข้อมูล
+                        </button>
+                    </div>
+
+                    <textarea id="decodeTextInput" 
+                        oninput="handleRealtimeDecode()"
+                        placeholder="วางรหัส Base64 หรืออัปโหลดไฟล์ .txt ที่นี่เพื่อถอดรหัสทันที..." 
+                        class="w-full flex-1 p-3 bg-cyber-900/90 border border-slate-700/60 rounded-lg text-xs font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 resize-none leading-relaxed"></textarea>
+                </div>
+
+                <!-- OUTPUT CARD (DYNAMIC PREVIEW) -->
+                <div class="bg-cyber-800/90 border border-slate-800 rounded-xl p-3 flex flex-col min-h-0 shadow-lg">
+                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/50 shrink-0">
+                        <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                            <i class="fa-solid fa-eye text-blue-400"></i>
+                            <span>พรีวิวผลลัพธ์การถอดรหัส</span>
+                        </span>
+                        <span id="detectedTypeBadge" class="text-[10px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded font-mono">รอข้อมูล...</span>
+                    </div>
+
+                    <!-- Output Container switcher -->
+                    <div class="flex-1 flex flex-col min-h-0 relative overflow-hidden bg-cyber-900/90 border border-slate-700/60 rounded-lg">
+                        
+                        <!-- 1. Text Preview View -->
+                        <div id="decTextResultContainer" class="w-full h-full p-2 flex flex-col">
+                            <textarea id="decodeTextOutput" readonly 
+                                placeholder="ผลลัพธ์ข้อความจะแสดงที่นี่แบบเรียลไทม์..." 
+                                class="w-full h-full p-2 bg-transparent border-0 text-xs md:text-sm text-slate-100 placeholder-slate-600 focus:outline-none resize-none leading-relaxed font-sans"></textarea>
+                        </div>
+
+                        <!-- 2. Image Preview View -->
+                        <div id="decImageResultContainer" class="hidden w-full h-full p-3 flex-col items-center justify-center overflow-auto">
+                            <div class="max-h-full max-w-full flex flex-col items-center justify-center">
+                                <img id="decodedImagePreview" src="" alt="Decoded Image Preview" class="max-h-[220px] md:max-h-[260px] max-w-full object-contain rounded-lg border border-slate-700 shadow-xl bg-slate-950/50">
+                                <p class="text-[11px] text-emerald-400 font-mono mt-2 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-check"></i> ถอดรหัสไฟล์รูปภาพสำเร็จ
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- 3. Audio Preview View -->
+                        <div id="decAudioResultContainer" class="hidden w-full h-full p-4 flex flex-col items-center justify-center">
+                            <div class="w-full max-w-md bg-cyber-800 p-4 rounded-xl border border-slate-700 text-center shadow-lg">
+                                <div class="w-14 h-14 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 mx-auto flex items-center justify-center mb-3">
+                                    <i class="fa-solid fa-music text-2xl"></i>
+                                </div>
+                                <h4 class="text-xs font-bold text-slate-200 mb-1">เล่นไฟล์เสียงที่ถอดรหัสได้</h4>
+                                <p class="text-[10px] text-slate-400 font-mono mb-4">AUDIO STREAM READY</p>
+                                <audio id="decodedAudioPreview" controls class="w-full h-10 rounded-lg outline-none"></audio>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Action Download Buttons -->
+                    <div class="mt-3 shrink-0">
+                        <!-- Text Download button -->
+                        <div id="decTextActions" class="grid grid-cols-2 gap-2">
+                            <button id="decCopyBtn" onclick="copyToClipboard('decodeTextOutput')" class="py-2.5 bg-slate-700 hover:bg-slate-600 active:scale-[0.99] text-slate-200 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-copy"></i>
+                                <span>คัดลอกข้อความ</span>
+                            </button>
+                            <button id="decSaveBtn" onclick="openSaveModal('decode_text')" class="py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs font-semibold rounded-lg transition shadow-md flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-file-arrow-down"></i>
+                                <span>บันทึกเป็นไฟล์ .txt</span>
+                            </button>
+                        </div>
+
+                        <!-- Media Save Button (Image / Audio) -->
+                        <button id="decMediaSaveBtn" onclick="saveOriginalMediaFile()" class="hidden w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs md:text-sm font-semibold rounded-lg transition shadow-md flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-download"></i>
+                            <span id="decMediaSaveBtnText">บันทึกไฟล์ต้นฉบับลงเครื่อง</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER: Requested Specific Copyright Notice -->
+    <footer class="bg-cyber-900 border-t border-slate-800/80 px-4 py-2 text-center shrink-0">
+        <p class="text-[11px] md:text-xs text-slate-400 font-medium tracking-wide">
+            สร้างโดยพี่มุ่ยสุดหล่อพ่อมึงตายอ๊ะอายอิย้าอิอ๊าย
+        </p>
+    </footer>
+
+    <!-- ==================== SAVE FILE MODAL ==================== -->
+    <div id="saveModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-cyber-800 border border-slate-700 w-full max-w-sm rounded-xl p-4 shadow-2xl">
+            <div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-700">
+                <h3 class="text-xs font-bold text-slate-200 flex items-center gap-2">
+                    <i class="fa-solid fa-floppy-disk text-emerald-400"></i>
+                    <span>ระบุชื่อไฟล์สำหรับบันทึก</span>
+                </h3>
+                <button onclick="closeSaveModal()" class="text-slate-400 hover:text-slate-200 text-xs">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <p class="text-[11px] text-slate-400 mb-3">กรุณากรอกชื่อไฟล์ที่ต้องการบันทึก (ระบบจะเติม .txt ให้อัตโนมัติ)</p>
+            
+            <div class="mb-4">
+                <input type="text" id="modalFileNameInput" 
+                    placeholder="พิมพ์ชื่อไฟล์ที่นี่..." 
+                    class="w-full px-3 py-2 bg-cyber-900 border border-slate-600 rounded-lg text-xs md:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 font-mono">
+            </div>
+
+            <div class="flex items-center justify-end space-x-2">
+                <button onclick="closeSaveModal()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs rounded-lg transition">
+                    ยกเลิก
+                </button>
+                <button onclick="confirmSaveTxtFile()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition shadow-md flex items-center gap-1.5">
+                    <i class="fa-solid fa-download"></i> ดาวน์โหลดไฟล์
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast" class="fixed top-4 right-4 z-50 transform transition-all duration-300 translate-y-[-100px] opacity-0 pointer-events-none">
+        <div class="bg-slate-800 border border-slate-700 text-slate-100 text-xs px-4 py-2.5 rounded-lg shadow-xl flex items-center space-x-2">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toastMessage">แจ้งเตือน</span>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // State variables
+        let currentTab = 'encode';
+        let encodeSourceMode = 'text'; // 'text' | 'file'
+        let uploadedFileBase64 = '';
+        let uploadedFileName = '';
+        let activeSaveSource = ''; // 'encode' | 'decode_text'
+        let decodedMediaData = null; // { type: 'image'|'audio', dataUrl: '', ext: '' }
+
+        // Store raw string result in memory (avoids browser freezes for > 500,000 characters)
+        let encodeResultData = '';
+        let decodeResultData = '';
+        const MAX_COPY_LIMIT = 500000;
+
+        // --- Tab Switching ---
+        function switchMainTab(tab) {
+            currentTab = tab;
+            const encSection = document.getElementById('encoderSection');
+            const decSection = document.getElementById('decoderSection');
+            const encBtn = document.getElementById('tabEncodeBtn');
+            const decBtn = document.getElementById('tabDecodeBtn');
+
+            if (tab === 'encode') {
+                encSection.classList.remove('hidden');
+                decSection.classList.add('hidden');
+                encBtn.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-xs md:text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-blue-600 text-white shadow-md";
+                decBtn.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-xs md:text-sm text-slate-400 hover:text-slate-200 transition-all duration-200 flex items-center justify-center gap-2";
+            } else {
+                encSection.classList.add('hidden');
+                decSection.classList.remove('hidden');
+                decBtn.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-xs md:text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-amber-600 text-white shadow-md";
+                encBtn.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-xs md:text-sm text-slate-400 hover:text-slate-200 transition-all duration-200 flex items-center justify-center gap-2";
+            }
+        }
+
+        function switchEncodeSource(mode) {
+            encodeSourceMode = mode;
+            const textContainer = document.getElementById('encTextInputContainer');
+            const fileContainer = document.getElementById('encFileInputContainer');
+            const btnText = document.getElementById('encSrcTextBtn');
+            const btnFile = document.getElementById('encSrcFileBtn');
+            const inputTitle = document.getElementById('encInputTitle');
+
+            if (mode === 'text') {
+                textContainer.classList.remove('hidden');
+                fileContainer.classList.add('hidden');
+                btnText.className = "px-3 py-1.5 rounded-md text-xs font-medium bg-slate-700 text-white flex items-center gap-1.5 transition";
+                btnFile.className = "px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:bg-slate-800 flex items-center gap-1.5 transition";
+                inputTitle.innerText = "ข้อความต้นฉบับ (Original Text)";
+                handleRealtimeTextEncode();
+            } else {
+                textContainer.classList.add('hidden');
+                fileContainer.classList.remove('hidden');
+                btnFile.className = "px-3 py-1.5 rounded-md text-xs font-medium bg-slate-700 text-white flex items-center gap-1.5 transition";
+                btnText.className = "px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:bg-slate-800 flex items-center gap-1.5 transition";
+                inputTitle.innerText = "อัปโหลดไฟล์ภาพ / เสียง (Original File)";
+                
+                updateEncoderOutputDisplay(uploadedFileBase64);
+            }
+        }
+
+        // --- UTF-8 Safe Base64 Encoding & Decoding ---
+        function utf8ToBase64(str) {
+            return window.btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function(match, p1) {
+                return String.fromCharCode('0x' + p1);
+            }));
+        }
+
+        function base64ToUtf8(str) {
+            return decodeURIComponent(atob(str).split('').map(function(c) {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
+        }
+
+        // --- Display Manager with > 500k Character Protection ---
+        function updateEncoderOutputDisplay(b64Data) {
+            encodeResultData = b64Data || '';
+            const outputEl = document.getElementById('encodeResultOutput');
+            const copyBtn = document.getElementById('encCopyBtn');
+            const saveBtn = document.getElementById('encSaveBtn');
+            const charCountEl = document.getElementById('encodeCharCount');
+            
+            const len = encodeResultData.length;
+            charCountEl.innerText = `${len.toLocaleString()} ตัวอักษร`;
+
+            if (!len) {
+                outputEl.value = '';
+                copyBtn.classList.remove('hidden');
+                saveBtn.classList.remove('col-span-2');
+                return;
+            }
+
+            if (len > MAX_COPY_LIMIT) {
+                outputEl.value = `⚠️ ข้อมูลมีขนาดใหญ่เกิน 500,000 ตัวอักษร (${len.toLocaleString()} ตัวอักษร)\n\nระบบซ่อนการแสดงผลและปิดปุ่มคัดลอกเพื่อป้องกันเครื่องค้าง\nโปรดกดปุ่ม "บันทึกเป็นไฟล์ .txt" ด้านล่างเพื่อดาวน์โหลดลงเครื่องได้ทันที`;
+                copyBtn.classList.add('hidden');
+                saveBtn.classList.add('col-span-2');
+            } else {
+                outputEl.value = encodeResultData;
+                copyBtn.classList.remove('hidden');
+                saveBtn.classList.remove('col-span-2');
+            }
+        }
+
+        function updateDecoderOutputDisplay(decodedText) {
+            decodeResultData = decodedText || '';
+            const outputEl = document.getElementById('decodeTextOutput');
+            const copyBtn = document.getElementById('decCopyBtn');
+            const saveBtn = document.getElementById('decSaveBtn');
+            
+            const len = decodeResultData.length;
+
+            if (!len) {
+                outputEl.value = '';
+                copyBtn.classList.remove('hidden');
+                saveBtn.classList.remove('col-span-2');
+                return;
+            }
+
+            if (len > MAX_COPY_LIMIT) {
+                outputEl.value = `⚠️ ข้อความผลลัพธ์มีขนาดใหญ่เกิน 500,000 ตัวอักษร (${len.toLocaleString()} ตัวอักษร)\n\nระบบซ่อนการแสดงผลและปิดปุ่มคัดลอกเพื่อป้องกันเครื่องค้าง\nโปรดกดปุ่ม "บันทึกเป็นไฟล์ .txt" ด้านล่างเพื่อดาวน์โหลดลงเครื่องได้ทันที`;
+                copyBtn.classList.add('hidden');
+                saveBtn.classList.add('col-span-2');
+            } else {
+                outputEl.value = decodeResultData;
+                copyBtn.classList.remove('hidden');
+                saveBtn.classList.remove('col-span-2');
+            }
+        }
+
+        // --- Realtime Encoder Functions ---
+        function handleRealtimeTextEncode() {
+            if (encodeSourceMode !== 'text') return;
+            const text = document.getElementById('encodeTextInput').value;
+            if (!text) {
+                updateEncoderOutputDisplay('');
+                return;
+            }
+            try {
+                const result = utf8ToBase64(text);
+                updateEncoderOutputDisplay(result);
+            } catch (e) {
+                // Silent catch for live typing
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files && event.target.files[0];
+            if (file) encodeSharedFile(file);
+        }
+
+        // Encode any binary file as a complete data URL (MIME + Base64 payload).
+        function encodeSharedFile(file) {
+            switchMainTab('encode');
+            switchEncodeSource('file');
+            uploadedFileName = file.name || 'shared_file';
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                displaySharedDataUrl(e.target.result, uploadedFileName, file.size, file.type || 'application/octet-stream');
+            };
+            reader.onerror = () => showToast('อ่านไฟล์ไม่สำเร็จ', 'error');
+            reader.readAsDataURL(file);
+        }
+
+        function clearFileInput() {
+            document.getElementById('fileInput').value = '';
+            uploadedFileBase64 = '';
+            uploadedFileName = '';
+            document.getElementById('fileUploadPrompt').classList.remove('hidden');
+            document.getElementById('fileSelectedDetails').classList.add('hidden');
+            if (encodeSourceMode === 'file') {
+                updateEncoderOutputDisplay('');
+            }
+        }
+
+        function clearEncoderInput() {
+            document.getElementById('encodeTextInput').value = '';
+            updateEncoderOutputDisplay('');
+            clearFileInput();
+            showToast('ล้างข้อมูลเข้ารหัสเรียบร้อย');
+        }
+
+        // --- Realtime Decoder Functions ---
+        function handleRealtimeDecode() {
+            processDecode(true);
+        }
+
+        function clearDecoderInput() {
+            document.getElementById('decodeTextInput').value = '';
+            document.getElementById('txtFileInput').value = '';
+            updateDecoderOutputDisplay('');
+            resetDecoderViews();
+            showToast('ล้างข้อมูลถอดรหัสเรียบร้อย');
+        }
+
+        function handleTxtUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('decodeTextInput').value = e.target.result;
+                showToast('อ่านไฟล์ .txt เรียบร้อยแล้ว');
+                processDecode(false);
+            };
+            reader.readAsText(file);
+        }
+
+        function resetDecoderViews() {
+            document.getElementById('decTextResultContainer').classList.remove('hidden');
+            document.getElementById('decImageResultContainer').classList.add('hidden');
+            document.getElementById('decAudioResultContainer').classList.add('hidden');
+            
+            document.getElementById('decTextActions').classList.remove('hidden');
+            document.getElementById('decMediaSaveBtn').classList.add('hidden');
+            
+            document.getElementById('detectedTypeBadge').innerText = 'รอข้อมูล...';
+            document.getElementById('detectedTypeBadge').className = 'text-[10px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded font-mono';
+            decodedMediaData = null;
+        }
+
+        function processDecode(isRealtime = false) {
+            const input = document.getElementById('decodeTextInput').value.trim();
+            if (!input) {
+                resetDecoderViews();
+                updateDecoderOutputDisplay('');
+                return;
+            }
+
+            resetDecoderViews();
+
+            // 1. Check if input is Data URL for Image or Audio
+            if (input.startsWith('data:image/')) {
+                document.getElementById('decTextResultContainer').classList.add('hidden');
+                document.getElementById('decImageResultContainer').classList.remove('hidden');
+                document.getElementById('decodedImagePreview').src = input;
+                
+                document.getElementById('decTextActions').classList.add('hidden');
+                document.getElementById('decMediaSaveBtn').classList.remove('hidden');
+                document.getElementById('decMediaSaveBtnText').innerText = 'บันทึกไฟล์รูปภาพต้นฉบับ';
+
+                document.getElementById('detectedTypeBadge').innerText = 'IMAGE FILE';
+                document.getElementById('detectedTypeBadge').className = 'text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-mono font-bold';
+
+                const mimeMatch = input.match(/data:(image\/[a-zA-Z0-9]+);base64,/);
+                const ext = mimeMatch ? mimeMatch[1].split('/')[1] : 'png';
+                decodedMediaData = { type: 'image', dataUrl: input, ext: ext };
+                if (!isRealtime) showToast('ถอดรหัสเป็นรูปภาพสำเร็จ');
+                return;
+            }
+
+            if (input.startsWith('data:audio/')) {
+                document.getElementById('decTextResultContainer').classList.add('hidden');
+                document.getElementById('decAudioResultContainer').classList.remove('hidden');
+                const audioEl = document.getElementById('decodedAudioPreview');
+                audioEl.src = input;
+
+                document.getElementById('decTextActions').classList.add('hidden');
+                document.getElementById('decMediaSaveBtn').classList.remove('hidden');
+                document.getElementById('decMediaSaveBtnText').innerText = 'บันทึกไฟล์เสียงต้นฉบับ';
+
+                document.getElementById('detectedTypeBadge').innerText = 'AUDIO FILE';
+                document.getElementById('detectedTypeBadge').className = 'text-[10px] bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded font-mono font-bold';
+
+                const mimeMatch = input.match(/data:(audio\/[a-zA-Z0-9]+);base64,/);
+                const ext = mimeMatch ? mimeMatch[1].split('/')[1] : 'mp3';
+                decodedMediaData = { type: 'audio', dataUrl: input, ext: ext };
+                if (!isRealtime) showToast('ถอดรหัสเป็นไฟล์เสียงสำเร็จ');
+                return;
+            }
+
+            // 2. Otherwise, treat as Text Base64
+            try {
+                let cleanB64 = input.replace(/^data:text\/[a-zA-Z]+;base64,/, '').replace(/\s/g, '');
+                const decodedText = base64ToUtf8(cleanB64);
+                
+                updateDecoderOutputDisplay(decodedText);
+                document.getElementById('detectedTypeBadge').innerText = 'TEXT / ARTICLE';
+                document.getElementById('detectedTypeBadge').className = 'text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded font-mono font-bold';
+                if (!isRealtime) showToast('ถอดรหัสข้อความสำเร็จ');
+            } catch (e) {
+                updateDecoderOutputDisplay('');
+                if (!isRealtime) showToast('รูปแบบ Base64 ไม่ถูกต้อง ไม่สามารถถอดรหัสได้', 'error');
+            }
+        }
+
+        // --- Save Modal & File Download Logic ---
+        function openSaveModal(source) {
+            activeSaveSource = source;
+            let content = source === 'encode' ? encodeResultData : decodeResultData;
+
+            if (!content || !content.trim()) {
+                showToast('ไม่มีข้อมูลสำหรับบันทึก', 'error');
+                return;
+            }
+
+            const modal = document.getElementById('saveModal');
+            const input = document.getElementById('modalFileNameInput');
+            
+            input.value = source === 'encode' ? 'encoded_base64' : 'decoded_text';
+            modal.classList.remove('hidden');
+
+            setTimeout(() => {
+                input.focus();
+                input.select();
+            }, 100);
+        }
+
+        function closeSaveModal() {
+            document.getElementById('saveModal').classList.add('hidden');
+        }
+
+        function confirmSaveTxtFile() {
+            const input = document.getElementById('modalFileNameInput');
+            let filename = input.value.trim() || 'base64_data';
+            if (!filename.toLowerCase().endsWith('.txt')) {
+                filename += '.txt';
+            }
+
+            let content = activeSaveSource === 'encode' ? encodeResultData : decodeResultData;
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            closeSaveModal();
+            showToast(`บันทึกไฟล์ ${filename} เรียบร้อยแล้ว`);
+        }
+
+        function saveOriginalMediaFile() {
+            if (!decodedMediaData) return;
+            const defaultName = `restored_file.${decodedMediaData.ext}`;
+            
+            const a = document.createElement('a');
+            a.href = decodedMediaData.dataUrl;
+            a.download = defaultName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`ดาวน์โหลด ${defaultName} เรียบร้อยแล้ว`);
+        }
+
+        // --- Helper: Copy to Clipboard ---
+        function copyToClipboard(elementId) {
+            let content = elementId === 'encodeResultOutput' ? encodeResultData : decodeResultData;
+            
+            if (!content || !content.trim()) {
+                showToast('ไม่มีข้อความให้คัดลอก', 'error');
+                return;
+            }
+
+            if (content.length > MAX_COPY_LIMIT) {
+                showToast('ข้อมูลมีขนาดใหญ่เกิน 500,000 ตัวอักษร โปรดกดปุ่มบันทึกเป็นไฟล์ .txt แทน', 'error');
+                return;
+            }
+            
+            const el = document.getElementById(elementId);
+            el.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกลงคลิปบอร์ดแล้ว!');
+            } catch (err) {
+                showToast('คัดลอกไม่สำเร็จ', 'error');
+            }
+        }
+
+        // --- Toast Alert Helper ---
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const messageEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+
+            messageEl.innerText = msg;
+            if (type === 'error') {
+                iconEl.className = "fa-solid fa-circle-exclamation text-rose-400";
+            } else {
+                iconEl.className = "fa-solid fa-circle-check text-emerald-400";
+            }
+
+            toast.classList.remove('translate-y-[-100px]', 'opacity-0', 'pointer-events-none');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-[-100px]', 'opacity-0', 'pointer-events-none');
+            }, 2500);
+        }
+
+        // Allow pressing Enter inside modal input to submit
+        document.getElementById('modalFileNameInput').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                confirmSaveTxtFile();
+            }
+        });
+
+        // --- Web Share Target / Shared Text & Document Input Handler ---
+        function appendSharedTextToTargetTextarea(text) {
+            if (!text) return;
+            const targetTextarea = currentTab === 'decode'
+                ? document.getElementById('decodeTextInput')
+                : document.getElementById('encodeTextInput');
+
+            if (currentTab !== 'decode' && encodeSourceMode !== 'text') {
+                switchEncodeSource('text');
+            }
+
+            const existing = targetTextarea.value;
+            targetTextarea.value = existing ? `${existing}\n${text}` : text;
+
+            if (currentTab === 'decode') {
+                handleRealtimeDecode();
+            } else {
+                handleRealtimeTextEncode();
+            }
+        }
+
+        function handleIncomingSharedFiles(files) {
+            if (!files || files.length === 0) return;
+            if (files.length > 1) showToast('รับไฟล์แรกจากรายการที่แชร์เข้ามา (รองรับครั้งละ 1 ไฟล์)', 'error');
+            encodeSharedFile(files[0]);
+        }
+
+        // Entry point called by the native Android shell for ACTION_SEND content.
+        window.receiveNativeShare = function(payload) {
+            if (typeof payload === 'string') {
+                try { payload = JSON.parse(payload); } catch (e) { showToast('อ่านข้อมูลที่แชร์มาไม่สำเร็จ', 'error'); return; }
+            }
+            if (!payload) return;
+            if (payload.error) showToast(payload.error, 'error');
+            if (payload.text) {
+                switchMainTab('encode');
+                switchEncodeSource('text');
+                appendSharedTextToTargetTextarea(payload.text);
+            }
+            const files = payload.files || [];
+            if (files.length) {
+                const sharedFile = files[0];
+                if (sharedFile.dataUrl) {
+                    displaySharedDataUrl(sharedFile.dataUrl, sharedFile.name, sharedFile.size, sharedFile.mime);
+                } else if (sharedFile.path) {
+                    fetch(sharedFile.path, { cache: 'no-store' })
+                        .then((response) => { if (!response.ok) throw new Error('อ่านไฟล์แชร์ไม่สำเร็จ'); return response.blob(); })
+                        .then((blob) => encodeSharedFile(new File([blob], sharedFile.name || 'shared_file', { type: sharedFile.mime || blob.type || 'application/octet-stream' })))
+                        .catch(() => showToast('อ่านไฟล์ที่แชร์มาไม่สำเร็จ', 'error'));
+                }
+            }
+        };
+
+        function displaySharedDataUrl(dataUrl, fileName, fileSize, mimeType) {
+            if (!dataUrl) return;
+            switchMainTab('encode');
+            switchEncodeSource('file');
+            uploadedFileName = fileName || 'shared_file';
+            uploadedFileBase64 = dataUrl;
+            document.getElementById('fileUploadPrompt').classList.add('hidden');
+            document.getElementById('fileSelectedDetails').classList.remove('hidden');
+            document.getElementById('fileNameDisplay').innerText = uploadedFileName;
+            const bytes = Number(fileSize) || 0;
+            const sizeText = bytes ? `${(bytes / 1024).toFixed(2)} KB` : '';
+            document.getElementById('fileSizeDisplay').innerText = [sizeText, mimeType || 'application/octet-stream'].filter(Boolean).join(' · ');
+            const icon = document.getElementById('fileIcon');
+            if ((mimeType || '').startsWith('image/')) icon.className = 'fa-solid fa-file-image text-3xl text-emerald-400 mb-2';
+            else if ((mimeType || '').startsWith('audio/')) icon.className = 'fa-solid fa-file-audio text-3xl text-blue-400 mb-2';
+            else icon.className = 'fa-solid fa-file text-3xl text-slate-400 mb-2';
+            updateEncoderOutputDisplay(dataUrl);
+            showToast(`รับไฟล์ ${uploadedFileName} และแปลงเป็น Base64 แล้ว`);
+        }
+
+        function openShareDatabase() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('themuiz-base64-share', 1);
+                request.onupgradeneeded = () => request.result.createObjectStore('payloads');
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function consumeQueuedShare() {
+            try {
+                const db = await openShareDatabase();
+                const payload = await new Promise((resolve, reject) => {
+                    const tx = db.transaction('payloads', 'readwrite');
+                    const store = tx.objectStore('payloads');
+                    const get = store.get('latest');
+                    get.onsuccess = () => {
+                        const value = get.result;
+                        store.delete('latest');
+                        resolve(value);
+                    };
+                    get.onerror = () => reject(get.error);
+                });
+                db.close();
+                if (!payload) return;
+                const sharedText = [payload.title, payload.text, payload.url].filter(Boolean).join('\n');
+                if (sharedText) {
+                    appendSharedTextToTargetTextarea(sharedText);
+                    showToast('รับข้อความที่แชร์เข้ามาแล้ว');
+                }
+                if (payload.files && payload.files.length) handleIncomingSharedFiles(payload.files);
+            } catch (error) {
+                console.error('Could not read shared content', error);
+            }
+        }
+
+        function consumeWebShareTargetPayload() {
+            const params = new URLSearchParams(window.location.search);
+            const sharedTitle = params.get('title') || '';
+            const sharedText = params.get('text') || '';
+            const sharedUrl = params.get('url') || '';
+            const combined = [sharedTitle, sharedText, sharedUrl].filter(Boolean).join('\n');
+
+            if (combined) {
+                appendSharedTextToTargetTextarea(combined);
+                showToast('รับข้อความที่แชร์เข้ามาวางในช่องกรอกข้อความแล้ว');
+            }
+
+            if ('launchQueue' in window && typeof window.launchQueue.setConsumer === 'function') {
+                window.launchQueue.setConsumer(async (launchParams) => {
+                    if (launchParams && Array.isArray(launchParams.files) && launchParams.files.length > 0) {
+                        for (const fileHandle of launchParams.files) {
+                            const file = await fileHandle.getFile();
+                            const text = await file.text();
+                            appendSharedTextToTargetTextarea(text);
+                            showToast(`วางเนื้อหาจากไฟล์ ${file.name} ลงในช่องกรอกข้อความแล้ว`);
+                        }
+                    }
+                });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            consumeWebShareTargetPayload();
+            consumeQueuedShare();
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((error) => console.error('Service worker registration failed', error));
+            }
+
+            window.addEventListener('paste', function(e) {
+                const clipboardData = e.clipboardData || window.clipboardData;
+                if (!clipboardData) return;
+
+                if (clipboardData.files && clipboardData.files.length > 0) {
+                    e.preventDefault();
+                    handleIncomingSharedFiles(clipboardData.files);
+                    return;
+                }
+
+                const pastedText = clipboardData.getData('text');
+                const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                if (pastedText && activeTag !== 'TEXTAREA' && activeTag !== 'INPUT') {
+                    e.preventDefault();
+                    appendSharedTextToTargetTextarea(pastedText);
+                    showToast('วางข้อความที่แชร์เข้ามาเรียบร้อยแล้ว');
+                }
+            });
+
+            window.addEventListener('dragover', function(e) {
+                e.preventDefault();
+            });
+
+            window.addEventListener('drop', function(e) {
+                e.preventDefault();
+                const dt = e.dataTransfer;
+                if (!dt) return;
+
+                if (dt.files && dt.files.length > 0) {
+                    handleIncomingSharedFiles(dt.files);
+                    return;
+                }
+
+                const droppedText = dt.getData('text');
+                if (droppedText) {
+                    appendSharedTextToTargetTextarea(droppedText);
+                    showToast('วางข้อความที่แชร์เข้ามาเรียบร้อยแล้ว');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
