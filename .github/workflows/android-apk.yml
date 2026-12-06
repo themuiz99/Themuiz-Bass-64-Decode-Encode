@@ -34,10 +34,12 @@ jobs:
           gradle-version: '8.9'
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+        with:
+          accept-android-sdk-licenses: false
       - name: Install Android platform and build tools
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          set +o pipefail
+          yes | sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
       - name: Build debug APK
         working-directory: android-app
         run: gradle --no-daemon --stacktrace assembleDebug
